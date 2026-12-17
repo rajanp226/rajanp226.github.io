@@ -524,6 +524,14 @@ section { position: relative; }
   .hud__v i { display: block; margin: .1rem 0 0; }
 }
 
+/* ---------- phones: more scroll room per animation, so motion plays out slower ---------- */
+@media (max-width: 720px) {
+  .hero { height: 260vh; height: 260svh; }
+  .impact { height: 800vh; height: 800svh; }
+  .explode { height: 540vh; height: 540svh; }
+  .journey { height: 600vh; height: 600svh; }
+}
+
 /* ---------- reduced motion: show everything, no scroll effects ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

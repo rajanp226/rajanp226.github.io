@@ -136,6 +136,19 @@
     draw();
   }
 
+  // On phones a fling moves the page very fast, so ease the animation toward the scroll position
+  var mqPhone = window.matchMedia('(max-width: 720px)');
+  var SP = -1, spT = 0;
+  function smoothP(raw) {
+    var now = performance.now();
+    if (!mqPhone.matches || SP < 0 || now - spT > 250) { SP = raw; spT = now; return raw; }
+    var k = 1 - Math.pow(0.88, (now - spT) / 16.7); // about 12% of the gap per frame
+    spT = now;
+    SP += (raw - SP) * k;
+    if (Math.abs(raw - SP) < 0.0004) SP = raw;
+    return SP;
+  }
+  function settling(raw) { return SP >= 0 && Math.abs(raw - SP) > 0.0004; }
   function progress() {
     var r = section.getBoundingClientRect();
     var range = Math.max(1, section.offsetHeight - (window.innerHeight || H));
@@ -576,7 +589,7 @@
   function draw() {
     if (!built) return;
     var reduce = mqReduce.matches;
-    var P = reduce ? 1 : progress().p;
+    var P = reduce ? 1 : smoothP(progress().p);
     ctx.clearRect(0, 0, W, H);
 
     // phases: 0–.14 spin in at Mumbai, .14–.84 flight, .84–1 landing at Toronto
@@ -619,7 +632,7 @@
   /* ---------------- loop ---------------- */
   function loop() {
     var st = progress();
-    if (!st.visible) { running = false; return; }
+    if (!st.visible && !settling(st.p)) { running = false; return; }
     draw();
     if (mqReduce.matches) { running = false; return; }
     requestAnimationFrame(loop);

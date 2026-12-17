@@ -190,10 +190,16 @@
   /* ------------------------------------------------------------------ */
   var L = { vw: 0, vh: 0, heroTop: 0, heroH: 0, impTop: 0, impH: 0, tlTop: 0, tlH: 0, workTop: 0, workDist: 0, marq: [], cards: [], docH: 0 };
   var lastW = 0, lastH = 0;
+  // Phones: animations follow an eased copy of the scroll position and move less, so a fast fling stays calm
+  var mqPhone = window.matchMedia('(max-width: 720px)');
+  var PHONE = mqPhone.matches;
+  var WORK_STRETCH = 1; // scroll distance per pixel of sideways card travel
 
   function pageTop(el) { return el.getBoundingClientRect().top + window.pageYOffset; }
 
   function layout() {
+    PHONE = mqPhone.matches;
+    WORK_STRETCH = PHONE ? 1.7 : 1;
     L.vw = doc.clientWidth;
     // the sticky panels use 100svh, so they give a height that ignores the mobile URL bar
     L.vh = (heroSticky && !RM ? heroSticky.offsetHeight : 0) || window.innerHeight;
@@ -206,7 +212,7 @@
       } else {
         work.classList.add('is-pinned');
         L.workDist = Math.max(0, track.scrollWidth - L.vw);
-        work.style.height = (L.workDist + L.vh) + 'px';
+        work.style.height = (L.workDist * WORK_STRETCH + L.vh) + 'px';
       }
     }
 
@@ -277,6 +283,7 @@
   var running = false;
   var lastY = window.pageYOffset;
   var skew = 0, skewV = 0;
+  var ay = -1, ayT = 0; // eased scroll position that drives the animations
 
   function kick() {
     if (!running) { running = true; requestAnimationFrame(frame); }
@@ -284,14 +291,28 @@
   window.addEventListener('scroll', function () { dirty = true; kick(); }, { passive: true });
 
   function frame(now) {
-    var y = window.pageYOffset;
+    var sy = window.pageYOffset;
     var vh = L.vh, vw = L.vw;
     var keepGoing = false;
 
+    // y below is the position the animations use: the real one on desktop, an eased one on phones
+    var y = sy;
+    if (PHONE && !RM) {
+      if (ay < 0 || Math.abs(sy - ay) > vh * 3) ay = sy;
+      else {
+        var kf = 1 - Math.pow(0.88, Math.min(64, now - (ayT || now)) / 16.7);
+        ay += (sy - ay) * kf;
+        if (Math.abs(sy - ay) < 0.5) ay = sy; else keepGoing = true;
+      }
+      y = ay;
+    } else ay = sy;
+    ayT = now;
+    var calm = PHONE ? 0.5 : 1; // how much of the desktop movement phones get
+
     // Scroll velocity -> springy skew (the "jelly")
-    var vel = y - lastY;
-    lastY = y;
-    var target = RM ? 0 : clamp(vel * 0.22, -14, 14);
+    var vel = sy - lastY;
+    lastY = sy;
+    var target = RM ? 0 : PHONE ? clamp(vel * 0.07, -4, 4) : clamp(vel * 0.22, -14, 14);
     skewV += (target - skew) * 0.09;
     skewV *= 0.8;
     skew += skewV;
@@ -299,7 +320,7 @@
     else skew = 0;
 
     var maxScroll = Math.max(1, L.docH - window.innerHeight);
-    if (progressBar) progressBar.style.transform = 'scaleX(' + clamp(y / maxScroll, 0, 1).toFixed(4) + ')';
+    if (progressBar) progressBar.style.transform = 'scaleX(' + clamp(sy / maxScroll, 0, 1).toFixed(4) + ')';
 
     if (!RM) {
       /* --- hero: letters fly apart and zoom; content drifts up --- */
@@ -309,10 +330,10 @@
       if (heroVisible && (dirty || keepGoing)) {
         var he = easeInCubic(hp) * 0.6 + hp * 0.4;
         scatter.forEach(function (s) {
-          var tx = s.vx * he * vw * 0.55;
-          var ty = s.vy * he * vh * 0.45 - he * vh * 0.1;
-          var sc = 1 + he * 1.8;
-          s.el.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) rotate(' + (s.rot * he).toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ') skewY(' + (skew * 0.6).toFixed(2) + 'deg)';
+          var tx = s.vx * he * vw * 0.55 * (PHONE ? 0.65 : 1);
+          var ty = (s.vy * he * vh * 0.45 - he * vh * 0.1) * (PHONE ? 0.6 : 1);
+          var sc = 1 + he * 1.8 * calm;
+          s.el.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) rotate(' + (s.rot * he * calm).toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ') skewY(' + (skew * 0.6).toFixed(2) + 'deg)';
           s.el.style.opacity = clamp(1 - (hp - 0.55) * 2.4, 0, 1).toFixed(3);
         });
         if (heroMeta) {
@@ -335,7 +356,7 @@
           var bx = b.bx * vw + Math.sin(t * b.sp + b.ph) * base * 0.6 + offX * base * (0.5 + i * 0.15);
           var by = b.by * vh + Math.cos(t * b.sp * 0.8 + b.ph) * base * 0.5 + offY * base * (0.5 + i * 0.1);
           // push outward from the centre and grow as the hero scrolls away
-          var push = 1 + hp * 1.4;
+          var push = 1 + hp * 1.4 * calm;
           bx = cx + (bx - cx) * push;
           by = cy + (by - cy) * push - hp * vh * 0.2;
           var r = base * b.rf * (1 + hp * 1.2) * (1 + Math.sin(t * 1.7 + b.ph) * 0.08);
@@ -385,15 +406,15 @@
             var s = lerp(0.3, 1, easeOutBack(e));
             var jig = Math.sin(e * Math.PI * 2.5) * (1 - e) * 0.18;
             sx = s * (1 + jig); sy = s * (1 - jig);
-            ty = (1 - easeOutCubic(e)) * 90;
+            ty = (1 - easeOutCubic(e)) * 90 * calm;
             o = clamp(e * 2.5, 0, 1);
           } else if (local < 0.7) {
             sx = sy = 1 + (local - 0.35) * 0.15;
             ty = 0; o = 1;
           } else {
             var x = (local - 0.7) / 0.3;
-            sx = sy = 1.05 + easeInCubic(x) * 3.2;
-            ty = -x * 40;
+            sx = sy = 1.05 + easeInCubic(x) * 3.2 * (PHONE ? 0.4 : 1);
+            ty = -x * 40 * calm;
             o = clamp(1 - x * 1.5, 0, 1);
           }
           st.style.opacity = o.toFixed(3);
@@ -410,8 +431,8 @@
       }
 
       /* --- work: vertical scroll drives horizontal track; cards zoom near centre --- */
-      if (work && track && L.workDist > 0 && y > L.workTop - vh && y < L.workTop + L.workDist + vh) {
-        var wp = clamp((y - L.workTop) / L.workDist, 0, 1);
+      if (work && track && L.workDist > 0 && y > L.workTop - vh && y < L.workTop + L.workDist * WORK_STRETCH + vh) {
+        var wp = clamp((y - L.workTop) / (L.workDist * WORK_STRETCH), 0, 1);
         var xOff = -wp * L.workDist;
         track.style.transform = 'translate3d(' + xOff.toFixed(1) + 'px,0,0)';
         if (workBar) workBar.style.transform = 'scaleX(' + wp.toFixed(4) + ')';
@@ -420,14 +441,14 @@
           var d = (center - vw / 2) / vw;
           var ad = Math.min(Math.abs(d), 1);
           var sc = 1 - ad * 0.16;
-          c.el.style.transform = 'translate3d(0,' + (ad * 46).toFixed(1) + 'px,0) rotate(' + (d * 6).toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ') skewX(' + (-skew * 0.6).toFixed(2) + 'deg)';
+          c.el.style.transform = 'translate3d(0,' + (ad * 46 * calm).toFixed(1) + 'px,0) rotate(' + (d * 6 * calm).toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ') skewX(' + (-skew * 0.6).toFixed(2) + 'deg)';
         });
       }
 
       /* --- marquees: move with scroll, wobble with scroll speed --- */
       L.marq.forEach(function (m) {
         if (y + vh < m.top - 50 || y > m.top + m.h + 50 || !m.w) return;
-        var off = ((y * 0.45) % m.w + m.w) % m.w;
+        var off = ((y * (PHONE ? 0.25 : 0.45)) % m.w + m.w) % m.w;
         var mx = m.dir > 0 ? -off : off - m.w;
         m.inner.style.transform = 'translate3d(' + mx.toFixed(1) + 'px,0,0) skewX(' + (-skew * m.dir).toFixed(2) + 'deg)';
       });
