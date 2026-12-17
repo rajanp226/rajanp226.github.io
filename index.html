@@ -25,7 +25,7 @@
       d.setAttribute('data-theme', t);
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -80,7 +80,7 @@
             <p class="hero__name">Rajan Paul Cheenappilly</p>
             <p class="hero__role">Senior Software Engineer <span class="dim">(Technical Lead)</span></p>
             <p class="hero__tags">
-              <span>Backend Architecture</span><span>Generative AI</span><span>Fintech Systems</span>
+              <span>Backend Architecture</span><span>Generative AI</span><span>Fintech Systems</span><span>Two Master's Degrees</span>
             </p>
             <p class="hero__loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Toronto, ON, Canada</p>
           </div>
@@ -95,7 +95,7 @@
 
     <!-- INTRO: words light up as you scroll -->
     <section class="intro" id="intro" aria-label="About">
-      <p class="intro__text" data-words>I'm a senior software engineer with 7+ years building platforms end to end. I own features from idea to production, with clean, practical, maintainable code. My focus is backend systems, cloud infrastructure and generative AI, and I hold a Master of Data Analytics with a specialisation in machine learning.</p>
+      <p class="intro__text" data-words>I'm a senior software engineer with 7+ years building platforms end to end. I own features from idea to production, with clean, practical, maintainable code. My focus is backend systems, cloud infrastructure and generative AI, and I hold two master's degrees: Data Analytics, specialising in machine learning, and Computer Science.</p>
     </section>
 
     <!-- IMPACT: pinned numbers that zoom in, hold, then zoom past -->
@@ -327,6 +327,24 @@
       </div>
     </section>
 
+    <!-- JOURNEY: a 3D globe, Mumbai to Toronto -->
+    <section class="journey" id="journey" aria-labelledby="journey-title" data-pin>
+      <div class="journey__sticky">
+        <div class="journey__head">
+          <p class="eyebrow">The move</p>
+          <h2 id="journey-title" class="section-title">Mumbai to Toronto</h2>
+          <p class="journey__sub">In October 2024 I moved from Mumbai to Canada, and I've been building here ever since.</p>
+        </div>
+        <canvas class="journey__canvas" role="img" aria-label="A 3D globe. A plane carrying Rajan's name flies from Mumbai, India to Toronto, Canada."></canvas>
+        <div class="journey__hud" aria-hidden="true">
+          <div class="hud__cell"><span class="hud__k">From</span><span class="hud__v">BOM <i>Mumbai</i></span></div>
+          <div class="hud__track"><span class="hud__bar"></span><span class="hud__km">0 km</span></div>
+          <div class="hud__cell hud__cell--to"><span class="hud__k">To</span><span class="hud__v">YYZ <i>Toronto</i></span></div>
+          <div class="hud__status"><span class="hud__dot"></span><span class="hud__state">Boarding</span><span class="hud__date">Oct 2024</span></div>
+        </div>
+      </div>
+    </section>
+
     <!-- CONTACT -->
     <section class="contact" id="contact" aria-labelledby="contact-title">
       <p class="eyebrow">Say hello</p>
@@ -353,7 +371,9 @@
     <a href="#top">Back to top ↑</a>
   </footer>
 
-  <script src="main.js?v=6" defer></script>
-  <script src="explode.js?v=6" defer></script>
+  <script src="main.js?v=7" defer></script>
+  <script src="explode.js?v=7" defer></script>
+  <script src="land.js?v=7" defer></script>
+  <script src="journey.js?v=7" defer></script>
 </body>
 </html>

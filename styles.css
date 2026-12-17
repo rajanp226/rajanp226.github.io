@@ -482,11 +482,55 @@ section { position: relative; }
   .card { padding: 1.5rem; }
 }
 
+/* ---------- journey: 3D globe, Mumbai to Toronto ---------- */
+.journey { height: 420vh; height: 420svh; }
+.journey__sticky {
+  position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
+  display: grid; grid-template-rows: auto 1fr; justify-items: center;
+  padding: calc(84px + env(safe-area-inset-top)) 0 0;
+  isolation: isolate;
+  background: radial-gradient(90% 70% at 50% 55%, var(--bg-2), var(--bg) 70%);
+}
+.journey__head { position: relative; z-index: 2; text-align: center; padding: 0 24px; will-change: opacity, transform; pointer-events: none; }
+.journey__head .section-title { font-size: clamp(2rem, 6.4vw, 4.2rem); }
+.journey__sub { max-width: 46ch; margin: .7rem auto 0; color: var(--text-3); font-size: clamp(.9rem, 2.2vw, 1.05rem); }
+.journey__canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; }
+.journey__hud {
+  position: absolute; z-index: 2; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); width: min(680px, calc(100% - 32px));
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .35rem 1rem;
+  padding: .75rem 1.1rem; border: 1px solid var(--line); border-radius: 18px;
+  background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  font: 600 .72rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .06em; color: var(--text-2);
+}
+.hud__cell { display: grid; gap: .2rem; }
+.hud__cell--to { text-align: right; }
+.hud__k { color: var(--text-3); font-size: .62rem; text-transform: uppercase; letter-spacing: .14em; }
+.hud__v { color: var(--text); font-size: .95rem; letter-spacing: .04em; }
+.hud__v i { font-style: normal; font-weight: 500; color: var(--text-3); font-size: .72rem; margin-left: .25rem; }
+.hud__track { position: relative; height: 2px; background: var(--line); border-radius: 2px; }
+.hud__bar { position: absolute; left: 0; top: 0; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: var(--grad); border-radius: 2px; }
+.hud__km { position: absolute; left: 50%; top: -1.35rem; transform: translateX(-50%); white-space: nowrap; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.hud__status { grid-column: 1 / -1; display: flex; align-items: center; gap: .5rem; padding-top: .45rem; border-top: 1px solid var(--line); text-transform: uppercase; letter-spacing: .14em; font-size: .62rem; }
+.hud__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c3); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c3) 25%, transparent); }
+.journey__hud[data-state="air"] .hud__dot { background: var(--c2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c2) 25%, transparent); }
+.journey__hud[data-state="landed"] .hud__dot { background: var(--c4); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c4) 25%, transparent); }
+.hud__state { color: var(--text); }
+.hud__date { margin-left: auto; color: var(--text-3); }
+@media (max-width: 520px) {
+  .journey__hud { padding: .65rem .85rem; gap: .3rem .7rem; }
+  .hud__v { font-size: .85rem; }
+  .hud__v i { display: block; margin: .1rem 0 0; }
+}
+
 /* ---------- reduced motion: show everything, no scroll effects ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; transition-delay: 0s !important; }
-  .hero, .impact, .explode { height: auto; }
+  .hero, .impact, .explode, .journey { height: auto; }
+  .journey__sticky { position: relative; height: auto; padding: 16vh 0 0; }
+  .journey__canvas { position: relative; inset: auto; height: 70vh; }
+  .journey__hud { position: relative; left: auto; bottom: auto; transform: none; margin: 0 auto 10vh; }
   .explode__sticky { position: relative; height: auto; padding: 16vh 0 8vh; }
   .explode__canvas { position: relative; inset: auto; height: 70vh; }
   .explode__legend { position: static; width: min(980px, 100% - 48px); height: auto; clip: auto; clip-path: none; white-space: normal; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem 1.5rem; margin-top: 2rem; color: var(--text-2); font-size: .95rem; }
