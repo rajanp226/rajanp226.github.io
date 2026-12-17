@@ -327,7 +327,7 @@
       if (heroVisible && blobs.length) {
         keepGoing = true;
         var t = now / 1000;
-        var base = Math.min(Math.max(vw, vh) * 0.11, 150);
+        var base = Math.min(Math.max(vw, vh) * 0.085, 115);
         var cx = vw / 2, cy = vh / 2;
         var offX = ptr.has ? (ptr.x - cx) / vw : 0;
         var offY = ptr.has ? (ptr.y - cy) / vh : 0;

@@ -7,6 +7,8 @@
   var section = document.querySelector('.explode');
   if (!section) return;
   var canvas = section.querySelector('.explode__canvas');
+  var head = section.querySelector('.explode__head');
+  var headBottom = 0; // px from the canvas top to the bottom of the heading
   var ctx = canvas.getContext('2d');
   var doc = document.documentElement;
   var mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -324,12 +326,16 @@
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
 
-    // slab size: leave room on the right for callouts, and fit the exploded stack in the height
-    S = mobile ? W * 0.6 : Math.min(W * 0.46, 600);
-    T = Math.max(6, S * 0.028);
-    var maxS = (H - 40 - 6 * (T + 24)) * 2 * 0.95;
-    S = Math.max(140, Math.min(S, maxS));
-    T = Math.max(6, S * 0.028);
+    // offsets ignore the heading's own scroll transform; the canvas sits at the panel's top
+    headBottom = head && !mqReduce.matches ? head.offsetTop + head.offsetHeight : 0;
+
+    // slab size: leave room on the right for callouts, and make sure the exploded stack
+    // fits the full panel height with gaps of at least ~36% of a slab's depth
+    S = mobile ? W * 0.58 : Math.min(W * 0.42, 620);
+    T = Math.max(5, S * 0.024);
+    var fitS = 2 * (H - 96 - 6 * T) / (1 + 6 * 0.36);
+    S = Math.max(140, Math.min(S, fitS));
+    T = Math.max(5, S * 0.024);
 
     readPalette();
     parts = 0;
@@ -391,14 +397,23 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    var gapMax = mobile ? Math.min((H - 40 - S / 2 - 6 * T) / 6, 90) : Math.min((H - 40 - S / 2 - 6 * T) / 6, 120);
-    gapMax = Math.max(18, gapMax);
+    var gapMax = Math.max(18, Math.min((H - 96 - S / 2 - 6 * T) / 6, S * 0.34));
     var lift = [0], total = 0;
     for (var k = 1; k < LAYERS.length; k++) { total += T + gapMax * e[k]; lift.push(total); }
     var stackH = total + S / 2 + T;
-    var cx = mobile ? W * 0.4 : W * 0.4;
-    var bottomY = H / 2 + stackH / 2 - 14 - S / 2 - T; // y of the bottom slab's top corner
     var eAvg = 0; for (k = 1; k < e.length; k++) eAvg += clamp(e[k], 0, 1); eAvg /= (e.length - 1);
+
+    // the heading steps aside while the parts are apart, so the drawing gets the whole panel
+    var away = reduce ? 0 : clamp(eAvg * 1.6, 0, 1);
+    if (head && !reduce) {
+      head.style.opacity = (1 - away).toFixed(3);
+      head.style.transform = 'translate3d(0,' + (-away * 40).toFixed(1) + 'px,0) scale(' + (1 - away * 0.06).toFixed(3) + ')';
+    } else if (head) { head.style.opacity = ''; head.style.transform = ''; }
+    var top0 = headBottom + 12, top1 = 40, bot = H - 34;
+    var areaTop = top0 + (top1 - top0) * away;
+    var midY = (areaTop + bot) / 2;
+    var cx = mobile ? W * 0.38 : W * 0.41;
+    var bottomY = midY + stackH / 2 - S / 2 - T; // y of the bottom slab's top corner
 
     // alignment axes through the four corners (only visible when apart)
     if (eAvg > 0.02) {
@@ -425,22 +440,33 @@
     }
 
     // callouts with leader lines
-    var labelX = cx + S / 2 + (mobile ? 12 : 44);
+    var labelX = cx + S / 2 + (mobile ? 14 : 48);
     var fsName = mobile ? 10.5 : 12.5, fsTech = mobile ? 9.5 : 11.5;
+    var minGap = fsName + fsTech + 12;
+    // label rows never overlap: walk bottom-up and keep each row at least minGap above the last
+    var rows = [], prev = Infinity;
     for (k = 0; k < layers.length; k++) {
-      var a = clamp((k === 0 ? eAvg : e[k]) * 1.6 - 0.5, 0, 1);
+      var ayk = bottomY - lift[k] + (0.82 + 0.3) * S / 4;
+      var ly = Math.min(ayk, prev - minGap);
+      rows.push(ly); prev = ly;
+    }
+    for (k = 0; k < layers.length; k++) {
+      var a = clamp((k === 0 ? eAvg : e[k]) * 2.4 - 1.3, 0, 1);
       if (a <= 0 || reduce) continue;
       var yk = bottomY - lift[k];
-      var ax = cx + (0.82 - 0.3) * S / 2, ay = yk + (0.82 + 0.3) * S / 4;
+      var ax = cx + (0.82 - 0.3) * S / 2, ay0 = yk + (0.82 + 0.3) * S / 4, ay = rows[k];
       ctx.globalAlpha = a;
       ctx.strokeStyle = rgba(pal.text, 0.55);
       ctx.lineWidth = 0.8;
       ctx.beginPath();
-      ctx.moveTo(ax, ay);
+      ctx.moveTo(ax, ay0);
+      var elbow = labelX - (mobile ? 10 : 22);
+      ctx.lineTo(elbow, ay0);
+      ctx.lineTo(elbow + (ay === ay0 ? 0 : 8), ay);
       ctx.lineTo(labelX - 6, ay);
       ctx.stroke();
       ctx.fillStyle = rgba(pal.acc2);
-      ctx.beginPath(); ctx.arc(ax, ay, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ax, ay0, 2.4, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = rgba(pal.text);
       ctx.font = '700 ' + fsName + 'px ' + fontFamily;
       ctx.textBaseline = 'alphabetic';
@@ -514,7 +540,7 @@
 
   // Redraw in the new colours as soon as the theme changes (before the wipe's snapshot)
   new MutationObserver(function () { if (layers.length) build(); }).observe(doc, { attributes: true, attributeFilter: ['data-theme'] });
-  if (mqReduce.addEventListener) mqReduce.addEventListener('change', function () { draw(true); kick(); });
+  if (mqReduce.addEventListener) mqReduce.addEventListener('change', function () { if (layers.length) build(); kick(); });
 
   // Build lazily, just before the section scrolls into view
   if ('IntersectionObserver' in window) {
