@@ -601,11 +601,11 @@
     var zoom = (0.74 + 0.26 * intro) * (1 - 0.2 * Math.sin(Math.PI * t)) * (1 + 0.28 * land);
     var camT = clamp(t + 0.06 * Math.sin(Math.PI * t), 0, 1);
     var cl = toLatLon(slerp(camT));
-    var camLat = cl[0] - 8 * Math.sin(Math.PI * t), camLon = cl[1] + (1 - intro) * 55;
+    var camLat = cl[0] - 14 - 4 * Math.sin(Math.PI * t), camLon = cl[1] + (1 - intro) * 55;
     var away = smooth(clamp((P - 0.1) / 0.12, 0, 1));
     if (reduce) { // one still frame that shows the whole route
       t = 1; land = 1; away = 1; zoom = 0.86;
-      cl = toLatLon(slerp(0.5)); camLat = cl[0] - 8; camLon = cl[1];
+      cl = toLatLon(slerp(0.5)); camLat = cl[0] - 18; camLon = cl[1];
     }
     setCam(camLat, camLon);
 
