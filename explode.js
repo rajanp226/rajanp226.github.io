@@ -331,7 +331,7 @@
 
     // slab size: leave room on the right for callouts, and make sure the exploded stack
     // fits the full panel height with gaps of at least ~36% of a slab's depth
-    S = mobile ? W * 0.58 : Math.min(W * 0.42, 620);
+    S = W < 440 ? W * 0.52 : mobile ? W * 0.58 : Math.min(W * 0.42, 620);
     T = Math.max(5, S * 0.024);
     var fitS = 2 * (H - 128 - 6 * T) / (1 + 6 * 0.36);
     S = Math.max(140, Math.min(S, fitS));
@@ -412,7 +412,7 @@
     var top0 = headBottom + 12, top1 = 90, bot = H - 34; // top1 clears the floating nav
     var areaTop = top0 + (top1 - top0) * away;
     var midY = (areaTop + bot) / 2;
-    var cx = mobile ? W * 0.38 : W * 0.41;
+    var cx = W < 440 ? W * 0.34 : mobile ? W * 0.38 : W * 0.41;
     var bottomY = midY + stackH / 2 - S / 2 - T; // y of the bottom slab's top corner
 
     // alignment axes through the four corners (only visible when apart)
