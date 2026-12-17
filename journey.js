@@ -405,25 +405,13 @@
   function routePoint(t, h, cx, cy, R) {
     var q = view(slerp(t)), k = 1 + h;
     var x = q[0] * k, y = q[1] * k;
-    var hidden = q[2] < 0 && x * x + y * y < 1;
+    var hidden = q[2] < 0.02;
     return { x: cx + x * R, y: cy - y * R, z: q[2], hidden: hidden };
   }
-  function alt(t) { return 0.2 * Math.sin(Math.PI * t); }
+  function alt(t) { return 0.12 * Math.sin(Math.PI * t); }
 
   function drawRoute(cx, cy, R, t) {
     var N = 140, i, a, prev = null;
-    // ground track, dotted
-    ctx.setLineDash([2, 5]);
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (i = 0; i <= N; i++) {
-      a = routePoint(i / N, 0, cx, cy, R);
-      if (a.z < 0) { prev = null; continue; }
-      if (prev) ctx.lineTo(a.x, a.y); else ctx.moveTo(a.x, a.y);
-      prev = a;
-    }
-    ctx.stroke();
     // planned flight path, faint dashes at altitude
     ctx.setLineDash([5, 6]);
     ctx.strokeStyle = 'rgba(255,255,255,0.4)';
@@ -445,7 +433,7 @@
         var p0 = routePoint(t0, alt(t0), cx, cy, R), p1 = routePoint(t1, alt(t1), cx, cy, R);
         if (p0.hidden || p1.hidden) continue;
         var f = i / M;
-        ctx.strokeStyle = rgba(mix(pal.c1, pal.c2, f), 0.25 + 0.75 * f);
+        ctx.strokeStyle = rgba(mix(pal.c1, pal.c2, f), (0.25 + 0.75 * f) * clamp(Math.min(p0.z, p1.z) * 5, 0, 1));
         ctx.lineWidth = (mobile ? 1.6 : 2.2) * (0.6 + 0.4 * f);
         ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
       }
@@ -531,13 +519,11 @@
     var pa = routePoint(ta, alt(ta), cx, cy, R), pb = routePoint(tb, alt(tb), cx, cy, R);
     var ang = Math.atan2(pb.y - pa.y, pb.x - pa.x);
     var g = routePoint(t, 0, cx, cy, R); // the plane's shadow on the ground
-    var s = (mobile ? 0.95 : 1.15) * (0.85 + h * 1.2);
+    var s = (mobile ? 0.95 : 1.15) * (0.85 + h * 2);
 
     ctx.globalAlpha = show;
-    // shadow and the drop line between plane and ground
+    // the plane's shadow on the ground
     if (g.z > 0) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 0.8; ctx.setLineDash([2, 3]);
-      ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.setLineDash([]);
       ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(ang); ctx.scale(1, 0.85);
       planePath(ctx, s * 0.9); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fill();
       ctx.restore();
