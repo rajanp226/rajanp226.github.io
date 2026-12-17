@@ -405,7 +405,7 @@
   function routePoint(t, h, cx, cy, R) {
     var q = view(slerp(t)), k = 1 + h;
     var x = q[0] * k, y = q[1] * k;
-    var hidden = q[2] < 0.02;
+    var hidden = q[2] < 0.02 || x * x + y * y > 0.98; // never past the edge of the globe
     return { x: cx + x * R, y: cy - y * R, z: q[2], hidden: hidden };
   }
   function alt(t) { return 0.12 * Math.sin(Math.PI * t); }
