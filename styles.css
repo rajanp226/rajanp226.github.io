@@ -458,6 +458,7 @@ section { position: relative; }
 }
 .btn svg { width: 20px; height: 20px; fill: currentColor; }
 .btn--jelly { background: var(--grad); color: #fff; box-shadow: 0 14px 40px -12px color-mix(in srgb, var(--c2) 70%, transparent); }
+.top-anchor { position: absolute; top: 0; left: 0; width: 1px; height: 1px; }
 .btn--ghost { border: 1.5px solid var(--line); background: var(--surface); color: var(--text); }
 .btn:hover { transform: translateY(-3px) scale(1.04); }
 .btn.wobble { animation: jelly .8s both; }

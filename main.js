@@ -559,4 +559,14 @@
     if (!stored) { doc.setAttribute('data-theme', e.matches ? 'dark' : 'light'); labelToggle(); }
   }
   if (mqDark.addEventListener) mqDark.addEventListener('change', onSystemTheme);
+
+  // Back to top: the header is fixed, so a plain #top jump can do nothing; scroll the page itself
+  var mqCalm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  Array.prototype.forEach.call(document.querySelectorAll('a[href="#top"]'), function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, left: 0, behavior: mqCalm.matches ? 'auto' : 'smooth' });
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    });
+  });
 })();
