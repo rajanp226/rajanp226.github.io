@@ -519,7 +519,7 @@
     var rect = toggle.getBoundingClientRect();
     var x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
     var w = window.innerWidth, h = window.innerHeight;
-    var opts = { duration: 1100, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'both' };
+    var opts = { duration: /[?&]wipe=slow/.test(location.search) ? 12000 : 1100, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'both' };
 
     if (RM || !Element.prototype.animate) { applyTheme(next); return; }
 
