@@ -333,7 +333,7 @@
     // fits the full panel height with gaps of at least ~36% of a slab's depth
     S = mobile ? W * 0.58 : Math.min(W * 0.42, 620);
     T = Math.max(5, S * 0.024);
-    var fitS = 2 * (H - 96 - 6 * T) / (1 + 6 * 0.36);
+    var fitS = 2 * (H - 128 - 6 * T) / (1 + 6 * 0.36);
     S = Math.max(140, Math.min(S, fitS));
     T = Math.max(5, S * 0.024);
 
@@ -397,19 +397,19 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    var gapMax = Math.max(18, Math.min((H - 96 - S / 2 - 6 * T) / 6, S * 0.34));
+    var gapMax = Math.max(18, Math.min((H - 128 - S / 2 - 6 * T) / 6, S * 0.34));
     var lift = [0], total = 0;
     for (var k = 1; k < LAYERS.length; k++) { total += T + gapMax * e[k]; lift.push(total); }
     var stackH = total + S / 2 + T;
     var eAvg = 0; for (k = 1; k < e.length; k++) eAvg += clamp(e[k], 0, 1); eAvg /= (e.length - 1);
 
     // the heading steps aside while the parts are apart, so the drawing gets the whole panel
-    var away = reduce ? 0 : clamp(eAvg * 1.6, 0, 1);
+    var away = reduce ? 0 : clamp(eAvg * 2.2, 0, 1);
     if (head && !reduce) {
       head.style.opacity = (1 - away).toFixed(3);
       head.style.transform = 'translate3d(0,' + (-away * 40).toFixed(1) + 'px,0) scale(' + (1 - away * 0.06).toFixed(3) + ')';
     } else if (head) { head.style.opacity = ''; head.style.transform = ''; }
-    var top0 = headBottom + 12, top1 = 40, bot = H - 34;
+    var top0 = headBottom + 12, top1 = 90, bot = H - 34; // top1 clears the floating nav
     var areaTop = top0 + (top1 - top0) * away;
     var midY = (areaTop + bot) / 2;
     var cx = mobile ? W * 0.38 : W * 0.41;

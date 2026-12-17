@@ -235,7 +235,7 @@
   var gooGroup = $('.goo__group');
   var blobs = [];
   var blobDefs = [
-    [0.14, 0.24, 1.25, 0.6, 0.0], [0.86, 0.2, 1.0, 0.8, 1.3], [0.8, 0.8, 1.4, 0.5, 2.1],
+    [0.14, 0.24, 1.25, 0.6, 0.0], [0.86, 0.2, 1.0, 0.8, 1.3], [0.82, 0.8, 1.15, 0.5, 2.1],
     [0.18, 0.82, 0.95, 0.7, 3.4], [0.5, 0.1, 0.7, 0.9, 4.2], [0.52, 0.92, 0.85, 0.65, 5.0]
   ];
   var pointerBlob = null;
@@ -327,7 +327,7 @@
       if (heroVisible && blobs.length) {
         keepGoing = true;
         var t = now / 1000;
-        var base = Math.min(Math.max(vw, vh) * 0.085, 115);
+        var base = Math.min(Math.max(vw, vh) * 0.07, 96);
         var cx = vw / 2, cy = vh / 2;
         var offX = ptr.has ? (ptr.x - cx) / vw : 0;
         var offY = ptr.has ? (ptr.y - cy) / vh : 0;
