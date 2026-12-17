@@ -266,7 +266,7 @@
     }
   }
 
-  function drawPin(place, cx, cy, R, alpha, pulse, sub) {
+  function drawPin(place, cx, cy, R, alpha, pulse, sub, left) {
     var q = view(vec(place.lat, place.lon));
     if (q[2] < 0.05 || alpha <= 0) return;
     var x = cx + q[0] * R, y = cy - q[1] * R;
@@ -290,12 +290,16 @@
     ctx.font = '700 ' + fs + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     ctx.fillStyle = rgba(pal.text);
     ctx.textBaseline = 'middle';
-    var lx = x + 8, ly = y - tip;
-    ctx.fillText(place.code, lx, ly);
+    var ly = y - tip, rest = place.name + (sub ? ' · ' + sub : '');
     var cw = ctx.measureText(place.code + ' ').width;
     ctx.font = '500 ' + fs + 'px ' + fontFamily;
+    var rw = ctx.measureText(rest).width;
+    var lx = left ? x - 8 - cw - rw : x + 8;
+    ctx.font = '700 ' + fs + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillText(place.code, lx, ly);
+    ctx.font = '500 ' + fs + 'px ' + fontFamily;
     ctx.fillStyle = rgba(pal.text, 0.7);
-    ctx.fillText(place.name + (sub ? ' · ' + sub : ''), lx + cw, ly);
+    ctx.fillText(rest, lx + cw, ly);
     ctx.globalAlpha = 1;
   }
 
@@ -400,6 +404,7 @@
     // phases: 0–.14 spin in at Mumbai, .14–.84 flight, .84–1 landing at Toronto
     var intro = smooth(clamp(P / 0.14, 0, 1));
     var t = ease(clamp((P - 0.14) / 0.7, 0, 1));
+    if (t > 0.999) t = 1;
     var land = smooth(clamp((P - 0.84) / 0.12, 0, 1));
     var zoom = (0.74 + 0.26 * intro) * (1 - 0.2 * Math.sin(Math.PI * t)) * (1 + 0.28 * land);
     var camT = clamp(t + 0.06 * Math.sin(Math.PI * t), 0, 1);
@@ -426,9 +431,9 @@
     drawRoute(cx, cy, R, t);
     var now = performance.now() / 1000;
     var pulseA = reduce ? 0 : (t < 0.02 ? (now % 1.6) / 1.6 : 0);
-    var pulseB = reduce ? 0 : (land > 0.5 ? (now % 1.6) / 1.6 : 0);
+    var pulseB = reduce ? 0 : (land > 0.3 ? (now % 1.6) / 1.6 : 0);
     drawPin(FROM, cx, cy, R, 1, pulseA);
-    drawPin(TO, cx, cy, R, 1, pulseB, land > 0.5 ? 'since Oct 2024' : '');
+    drawPin(TO, cx, cy, R, 1, pulseB, land > 0.3 ? 'since Oct 2024' : '', true);
     drawPlane(cx, cy, R, t, reduce ? 1 : smooth(clamp((P - 0.06) / 0.08, 0, 1)));
     setHud(t, t >= 0.999 ? 'landed' : t > 0.001 ? 'air' : 'boarding');
   }
