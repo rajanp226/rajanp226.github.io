@@ -93,9 +93,9 @@
     pal = {
       dark: dark, text: text, bg: bg, c1: c1, c2: c2,
       c3: parse(cs.getPropertyValue('--c3')), c4: parse(cs.getPropertyValue('--c4')),
-      seaLit: dark ? mix(surf2, c1, 0.22) : mix([255, 255, 255], c1, 0.08),
-      seaDark: dark ? mix(bg, c1, 0.04) : mix(surf2, c1, 0.22),
-      land: dark ? mix(text, c1, 0.18) : mix(text, c1, 0.45),
+      seaLit: [52, 112, 182],
+      seaDark: [10, 30, 72],
+      land: [128, 176, 96],
       grid: text
     };
   }
@@ -113,6 +113,7 @@
     var room = H - 90 - hudH;
     R0 = Math.min(W * (mobile ? 0.43 : 0.36), room * 0.46);
     readPalette();
+    initGL(); sizeGL();
     built = true;
     draw();
   }
@@ -140,7 +141,7 @@
     // far-side land, faint, seen through the glass
     var i, x, y, z, v = [0, 0, 0];
     var s = mobile ? 1.1 : 1.35;
-    ctx.fillStyle = rgba(pal.land, pal.dark ? 0.1 : 0.08);
+    ctx.fillStyle = rgba(pal.land, 0.06);
     ctx.beginPath();
     for (i = 0; i < NDOTS; i++) {
       v[0] = DX[i]; v[1] = DY[i]; v[2] = DZ[i];
@@ -152,8 +153,8 @@
 
     // the sphere: lit from the upper left, darker toward the far edge
     var sea = ctx.createRadialGradient(cx + LIGHT[0] * R * 0.55, cy - LIGHT[1] * R * 0.55, R * 0.05, cx, cy, R * 1.02);
-    sea.addColorStop(0, rgba(pal.seaLit, pal.dark ? 0.94 : 0.96));
-    sea.addColorStop(1, rgba(pal.seaDark, pal.dark ? 0.97 : 0.96));
+    sea.addColorStop(0, rgba(pal.seaLit, 1));
+    sea.addColorStop(1, rgba(pal.seaDark, 1));
     ctx.fillStyle = sea;
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
 
@@ -214,6 +215,104 @@
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
   }
 
+
+  /* ---------------- photo-real Earth (WebGL) ----------------
+     One full-screen quad; the fragment shader traces each pixel onto the sphere,
+     looks up NASA's Blue Marble image (public domain) and lights it. */
+  var GL = null, glc = null, glBox = 0, glReady = false, glFailed = false, glU = {}, texLoading = false;
+  var VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+  var FS = [
+    'precision PREC float;',
+    'uniform vec2 uC;uniform float uR;uniform vec4 uCam;uniform vec3 uL;uniform sampler2D uTex;',
+    'void main(){',
+    ' vec2 p=(gl_FragCoord.xy-uC)/uR; float r=length(p); vec3 atm=vec3(.36,.62,1.);',
+    ' if(r>1.){ float d=r-1.; float lit=.55+.45*max(dot(normalize(vec3(p,0.)),uL),0.);',
+    '  float a=exp(-d*10.)*(1.-smoothstep(0.,.32,d))*.6*lit; gl_FragColor=vec4(atm*a,a); return; }',
+    ' float z=sqrt(1.-r*r); vec3 n=vec3(p,z);',
+    ' float zw=uCam.y*n.y+uCam.x*n.z; float c=-uCam.x*n.y+uCam.y*n.z;',
+    ' float xw=c*uCam.w-n.x*uCam.z; float yw=c*uCam.z+n.x*uCam.w;',
+    ' vec2 uv=vec2(atan(yw,xw)/6.2831853+.5,.5-asin(clamp(zw,-1.,1.))/3.1415927);',
+    ' vec3 col=texture2D(uTex,uv).rgb; col=pow(col,vec3(.92))*1.08;',
+    ' float diff=max(dot(n,uL),0.); float ocean=clamp((col.b-max(col.r,col.g))*4.,0.,1.);',
+    ' vec3 h=normalize(uL+vec3(0.,0.,1.)); float spec=pow(max(dot(n,h),0.),38.)*.5*ocean;',
+    ' col=col*(.16+1.02*diff)+spec*vec3(.9,.95,1.);',
+    ' float fr=pow(1.-z,2.4); col=mix(col,atm,fr*.6);',
+    ' float e=1.-smoothstep(1.-1.6/uR,1.,r);',
+    ' gl_FragColor=vec4(col*e,e);',
+    '}'
+  ].join('\n');
+
+  function initGL() {
+    if (GL || glFailed) return;
+    try {
+      glc = document.createElement('canvas');
+      GL = glc.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, alpha: true });
+    } catch (e) { GL = null; }
+    if (!GL) { glFailed = true; return; }
+    var hp = GL.getShaderPrecisionFormat && GL.getShaderPrecisionFormat(GL.FRAGMENT_SHADER, GL.HIGH_FLOAT);
+    var prec = hp && hp.precision > 0 ? 'highp' : 'mediump';
+    function sh(type, src) {
+      var o = GL.createShader(type); GL.shaderSource(o, src); GL.compileShader(o);
+      if (!GL.getShaderParameter(o, GL.COMPILE_STATUS)) throw new Error(GL.getShaderInfoLog(o));
+      return o;
+    }
+    try {
+      var prog = GL.createProgram();
+      GL.attachShader(prog, sh(GL.VERTEX_SHADER, VS));
+      GL.attachShader(prog, sh(GL.FRAGMENT_SHADER, FS.replace('PREC', prec)));
+      GL.linkProgram(prog);
+      if (!GL.getProgramParameter(prog, GL.LINK_STATUS)) throw new Error('link');
+      GL.useProgram(prog);
+      var buf = GL.createBuffer();
+      GL.bindBuffer(GL.ARRAY_BUFFER, buf);
+      GL.bufferData(GL.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), GL.STATIC_DRAW);
+      var loc = GL.getAttribLocation(prog, 'a');
+      GL.enableVertexAttribArray(loc);
+      GL.vertexAttribPointer(loc, 2, GL.FLOAT, false, 0, 0);
+      ['uC', 'uR', 'uCam', 'uL', 'uTex'].forEach(function (k) { glU[k] = GL.getUniformLocation(prog, k); });
+      GL.uniform3f(glU.uL, LIGHT[0], LIGHT[1], LIGHT[2]);
+      GL.uniform1i(glU.uTex, 0);
+    } catch (e) { GL = null; glFailed = true; return; }
+    glc.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); glReady = false; glFailed = true; draw(); });
+    loadTexture();
+  }
+  function loadTexture() {
+    if (texLoading || !GL) return;
+    texLoading = true;
+    var img = new Image();
+    img.decoding = 'async';
+    img.onload = function () {
+      var tex = GL.createTexture();
+      GL.activeTexture(GL.TEXTURE0);
+      GL.bindTexture(GL.TEXTURE_2D, tex);
+      GL.texImage2D(GL.TEXTURE_2D, 0, GL.RGB, GL.RGB, GL.UNSIGNED_BYTE, img);
+      GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, GL.LINEAR);
+      GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAG_FILTER, GL.LINEAR);
+      GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S, GL.REPEAT);
+      GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_T, GL.CLAMP_TO_EDGE);
+      glReady = true;
+      draw();
+    };
+    img.onerror = function () { glFailed = true; };
+    img.src = (W < 720 && DPR < 2 ? 'img/earth-1024.jpg' : 'img/earth-2048.jpg') + '?v=1';
+  }
+  function sizeGL() {
+    if (!GL) return;
+    glBox = Math.ceil(R0 * 1.3 * 2 * 1.36); // biggest zoom, plus room for the atmosphere
+    var px = Math.min(Math.round(glBox * DPR), 4096);
+    if (glc.width !== px) { glc.width = px; glc.height = px; }
+  }
+  function drawEarthGL(cx, cy, R) {
+    var px = glc.width, k = px / glBox;
+    GL.viewport(0, 0, px, px);
+    GL.clearColor(0, 0, 0, 0); GL.clear(GL.COLOR_BUFFER_BIT);
+    GL.uniform2f(glU.uC, px / 2, px / 2);
+    GL.uniform1f(glU.uR, R * k);
+    GL.uniform4f(glU.uCam, cam.sl, cam.cl, cam.so, cam.co);
+    GL.drawArrays(GL.TRIANGLE_STRIP, 0, 4);
+    ctx.drawImage(glc, cx - glBox / 2, cy - glBox / 2, glBox, glBox);
+  }
+
   // project a point on the route at altitude h (fraction of the radius); null if hidden by the globe
   function routePoint(t, h, cx, cy, R) {
     var q = view(slerp(t)), k = 1 + h;
@@ -227,7 +326,7 @@
     var N = 140, i, a, prev = null;
     // ground track, dotted
     ctx.setLineDash([2, 5]);
-    ctx.strokeStyle = rgba(pal.text, pal.dark ? 0.3 : 0.28);
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (i = 0; i <= N; i++) {
@@ -239,7 +338,7 @@
     ctx.stroke();
     // planned flight path, faint dashes at altitude
     ctx.setLineDash([5, 6]);
-    ctx.strokeStyle = rgba(pal.text, pal.dark ? 0.22 : 0.2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
     ctx.beginPath(); prev = null;
     for (i = 0; i <= N; i++) {
       a = routePoint(i / N, alt(i / N), cx, cy, R);
@@ -274,7 +373,7 @@
     ctx.globalAlpha = a;
     // stem: pins stand off the surface so they read in 3D
     var tip = 14 * (mobile ? 0.85 : 1);
-    ctx.strokeStyle = rgba(pal.text, 0.6); ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - tip); ctx.stroke();
     ctx.fillStyle = rgba(pal.c4);
     ctx.beginPath(); ctx.ellipse(x, y, 3.2, 1.6, 0, 0, Math.PI * 2); ctx.fill();
@@ -283,23 +382,28 @@
       ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.ellipse(x, y, 4 + pulse * 18, 2 + pulse * 9, 0, 0, Math.PI * 2); ctx.stroke();
     }
-    ctx.fillStyle = rgba(pal.text);
+    ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(x, y - tip, 2.6, 0, Math.PI * 2); ctx.fill();
     // label
     var fs = mobile ? 10 : 11.5;
     ctx.font = '700 ' + fs + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-    ctx.fillStyle = rgba(pal.text);
     ctx.textBaseline = 'middle';
     var ly = y - tip, rest = place.name + (sub ? ' · ' + sub : '');
     var cw = ctx.measureText(place.code + ' ').width;
     ctx.font = '500 ' + fs + 'px ' + fontFamily;
     var rw = ctx.measureText(rest).width;
-    var lx = left ? x - 8 - cw - rw : x + 8;
+    var lx = left ? x - 12 - cw - rw : x + 12;
+    var bh = fs + 9;
+    ctx.fillStyle = 'rgba(8,12,28,0.62)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(lx - 6, ly - bh / 2, cw + rw + 12, bh, 6); else ctx.rect(lx - 6, ly - bh / 2, cw + rw + 12, bh);
+    ctx.fill();
     ctx.font = '700 ' + fs + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-    ctx.fillText(place.code, lx, ly);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(place.code, lx, ly + 0.5);
     ctx.font = '500 ' + fs + 'px ' + fontFamily;
-    ctx.fillStyle = rgba(pal.text, 0.7);
-    ctx.fillText(rest, lx + cw, ly);
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.fillText(rest, lx + cw, ly + 0.5);
     ctx.globalAlpha = 1;
   }
 
@@ -344,22 +448,22 @@
     ctx.globalAlpha = show;
     // shadow and the drop line between plane and ground
     if (g.z > 0) {
-      ctx.strokeStyle = rgba(pal.text, 0.25); ctx.lineWidth = 0.8; ctx.setLineDash([2, 3]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 0.8; ctx.setLineDash([2, 3]);
       ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.setLineDash([]);
       ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(ang); ctx.scale(1, 0.85);
-      planePath(ctx, s * 0.9); ctx.fillStyle = rgba(pal.dark ? [0, 0, 0] : pal.text, pal.dark ? 0.45 : 0.16); ctx.fill();
+      planePath(ctx, s * 0.9); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fill();
       ctx.restore();
     }
     // the plane
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ang);
-    ctx.shadowColor = rgba(pal.c2, 0.55); ctx.shadowBlur = 14;
+    ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 10;
     planePath(ctx, s);
     var body = ctx.createLinearGradient(0, -12 * s, 0, 12 * s);
-    body.addColorStop(0, rgba(pal.dark ? [255, 255, 255] : mix(pal.text, pal.c1, 0.2)));
-    body.addColorStop(1, rgba(pal.dark ? mix([255, 255, 255], pal.c1, 0.35) : pal.text));
+    body.addColorStop(0, '#ffffff');
+    body.addColorStop(1, rgba(mix([255, 255, 255], [150, 175, 210], 0.7)));
     ctx.fillStyle = body; ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = rgba(pal.dark ? pal.bg : [255, 255, 255], 0.6); ctx.lineWidth = 0.6; ctx.stroke();
+    ctx.strokeStyle = 'rgba(20,30,60,0.55)'; ctx.lineWidth = 0.6; ctx.stroke();
     ctx.restore();
 
     // name tag riding with the plane
@@ -369,7 +473,7 @@
     var padX = 9, bh = fs + 10, bw = tw + padX * 2 + 14;
     var ox = 22, oy = -30;
     var bx = clamp(p.x + ox, 8, W - bw - 8), by = clamp(p.y + oy - bh / 2, 70, H - bh - 8);
-    ctx.strokeStyle = rgba(pal.text, 0.45); ctx.lineWidth = 0.8;
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(p.x + 6, p.y - 5); ctx.lineTo(bx, by + bh / 2); ctx.stroke();
     var grad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
     grad.addColorStop(0, rgba(pal.c1)); grad.addColorStop(1, rgba(pal.c2));
@@ -427,7 +531,7 @@
     var cy = topFree + (H - hudSpace - topFree) / 2;
     var cx = W / 2;
 
-    drawGlobe(cx, cy, R);
+    if (glReady && !glFailed) drawEarthGL(cx, cy, R); else drawGlobe(cx, cy, R);
     drawRoute(cx, cy, R, t);
     var now = performance.now() / 1000;
     var pulseA = reduce ? 0 : (t < 0.02 ? (now % 1.6) / 1.6 : 0);
