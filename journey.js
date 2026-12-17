@@ -1,5 +1,5 @@
 /* Journey: a shaded 3D globe made of land dots. As you scroll, a plane carrying
-   Rajan's name flies the great-circle route from Mumbai to Toronto, the camera
+   Rajan's name flies west from Mumbai to Toronto over Europe and the Atlantic, the camera
    follows it, and the globe zooms out mid-flight and in again for the landing.
    Only canvas drawing per frame; land dots are precomputed in land.js. */
 (function () {
@@ -34,12 +34,30 @@
     var a = lat * RAD, b = lon * RAD;
     return [Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b), Math.sin(a)];
   }
-  var A = vec(FROM.lat, FROM.lon), B = vec(TO.lat, TO.lon);
-  var OMEGA = Math.acos(A[0] * B[0] + A[1] * B[1] + A[2] * B[2]);
+  // Route: head west over the Middle East, Europe and the Atlantic with only a
+  // gentle northward bow, rather than the great circle over the Arctic.
+  var BOW = 9; // degrees of extra latitude at the middle of the trip
+  var DLON = TO.lon - FROM.lon; if (DLON > 0) DLON -= 360; // always fly west
+  function rawPath(u) {
+    return vec(FROM.lat + (TO.lat - FROM.lat) * u + BOW * Math.sin(Math.PI * u), FROM.lon + DLON * u);
+  }
+  // sample it and re-time by distance so the plane flies at a steady speed
+  var NS = 720, SAMP = [], CUM = [0];
+  for (var i = 0; i <= NS; i++) SAMP.push(rawPath(i / NS));
+  for (i = 1; i <= NS; i++) {
+    var p0 = SAMP[i - 1], p1 = SAMP[i];
+    CUM.push(CUM[i - 1] + Math.acos(clamp(p0[0] * p1[0] + p0[1] * p1[1] + p0[2] * p1[2], -1, 1)));
+  }
+  var OMEGA = CUM[NS];
   var DIST_KM = Math.round(OMEGA * 6371);
-  function slerp(t) {
-    var s = Math.sin(OMEGA), k0 = Math.sin((1 - t) * OMEGA) / s, k1 = Math.sin(t * OMEGA) / s;
-    return [A[0] * k0 + B[0] * k1, A[1] * k0 + B[1] * k1, A[2] * k0 + B[2] * k1];
+  function slerp(t) { // point at fraction t of the route's length
+    var d = clamp(t, 0, 1) * OMEGA, lo = 0, hi = NS;
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (CUM[m] <= d) lo = m; else hi = m; }
+    var seg = CUM[hi] - CUM[lo], f = seg > 0 ? (d - CUM[lo]) / seg : 0;
+    var a = SAMP[lo], b = SAMP[hi];
+    var v = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+    var n = Math.hypot(v[0], v[1], v[2]);
+    return [v[0] / n, v[1] / n, v[2] / n];
   }
   function toLatLon(v) { return [Math.asin(clamp(v[2], -1, 1)) / RAD, Math.atan2(v[1], v[0]) / RAD]; }
 
