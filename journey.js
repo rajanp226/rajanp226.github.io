@@ -113,7 +113,7 @@
     var room = H - 90 - hudH;
     R0 = Math.min(W * (mobile ? 0.43 : 0.36), room * 0.46);
     readPalette();
-    initGL(); sizeGL();
+    initGL(); sizeGL(); loadTexture();
     built = true;
     draw();
   }
@@ -248,7 +248,7 @@
       glc = document.createElement('canvas');
       GL = glc.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, alpha: true });
     } catch (e) { GL = null; }
-    if (!GL) { glFailed = true; return; }
+    if (!GL) { GL = null; glFailed = true; return; }
     var hp = GL.getShaderPrecisionFormat && GL.getShaderPrecisionFormat(GL.FRAGMENT_SHADER, GL.HIGH_FLOAT);
     var prec = hp && hp.precision > 0 ? 'highp' : 'mediump';
     function sh(type, src) {
@@ -273,15 +273,17 @@
       GL.uniform3f(glU.uL, LIGHT[0], LIGHT[1], LIGHT[2]);
       GL.uniform1i(glU.uTex, 0);
     } catch (e) { GL = null; glFailed = true; return; }
-    glc.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); glReady = false; glFailed = true; draw(); });
-    loadTexture();
+    glc.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); glReady = false; glFailed = true; buildCPU(); draw(); });
   }
+  var earthImg = null;
   function loadTexture() {
-    if (texLoading || !GL) return;
+    if (texLoading) return;
     texLoading = true;
     var img = new Image();
     img.decoding = 'async';
     img.onload = function () {
+      earthImg = img;
+      if (!GL || glFailed) { buildCPU(); draw(); return; }
       var tex = GL.createTexture();
       GL.activeTexture(GL.TEXTURE0);
       GL.bindTexture(GL.TEXTURE_2D, tex);
@@ -293,8 +295,76 @@
       glReady = true;
       draw();
     };
-    img.onerror = function () { glFailed = true; };
-    img.src = (W < 720 && DPR < 2 ? 'img/earth-1024.jpg' : 'img/earth-2048.jpg') + '?v=1';
+    img.src = (!GL || glFailed || (W < 720 && DPR < 2) ? 'img/earth-1024.jpg' : 'img/earth-2048.jpg') + '?v=1';
+  }
+
+  /* Same Earth, drawn on the CPU at a lower resolution, for browsers without WebGL */
+  var tex = null, texW = 0, texH = 0, cpuReady = false;
+  var cpuC = null, cpuX = null, cpuN = 0, cpuData = null, cpuIdx = null, cpuNX = null, cpuNY = null, cpuNZ = null, cpuEdge = null;
+  function buildCPU() {
+    if (cpuReady || !earthImg) return;
+    try {
+      var c = document.createElement('canvas');
+      texW = 1024; texH = 512;
+      c.width = texW; c.height = texH;
+      var g = c.getContext('2d');
+      g.drawImage(earthImg, 0, 0, texW, texH);
+      tex = g.getImageData(0, 0, texW, texH).data;
+      cpuC = document.createElement('canvas');
+      cpuX = cpuC.getContext('2d');
+      cpuReady = true;
+    } catch (e) { cpuReady = false; }
+  }
+  function sizeCPU(N) {
+    if (N === cpuN) return;
+    cpuN = N; cpuC.width = N; cpuC.height = N;
+    cpuData = cpuX.createImageData(N, N);
+    var idx = [], nx = [], ny = [], nz = [], ed = [];
+    for (var j = 0; j < N; j++) {
+      for (var i = 0; i < N; i++) {
+        var x = (i + 0.5) / N * 2 - 1, y = 1 - (j + 0.5) / N * 2, r2 = x * x + y * y;
+        if (r2 >= 1) continue;
+        var r = Math.sqrt(r2);
+        idx.push((j * N + i) * 4); nx.push(x); ny.push(y); nz.push(Math.sqrt(1 - r2));
+        ed.push(clamp((1 - r) * N / 2.2, 0, 1));
+      }
+    }
+    cpuIdx = new Int32Array(idx); cpuNX = new Float32Array(nx); cpuNY = new Float32Array(ny); cpuNZ = new Float32Array(nz); cpuEdge = new Float32Array(ed);
+  }
+  function drawEarthCPU(cx, cy, R) {
+    var halo = ctx.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.3);
+    halo.addColorStop(0, 'rgba(92,158,255,0.55)');
+    halo.addColorStop(0.35, 'rgba(92,158,255,0.16)');
+    halo.addColorStop(1, 'rgba(92,158,255,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(cx, cy, R * 1.3, 0, Math.PI * 2); ctx.fill();
+    sizeCPU(Math.max(64, Math.min(Math.round(2 * R * DPR), mobile ? 320 : 440)));
+    var d = cpuData.data, sl = cam.sl, cl = cam.cl, so = cam.so, co = cam.co;
+    var L0 = LIGHT[0], L1 = LIGHT[1], L2 = LIGHT[2];
+    var hx = L0, hy = L1, hz = L2 + 1, hl = Math.hypot(hx, hy, hz); hx /= hl; hy /= hl; hz /= hl;
+    var TWO_PI = Math.PI * 2;
+    for (var k = 0; k < cpuIdx.length; k++) {
+      var x = cpuNX[k], y = cpuNY[k], z = cpuNZ[k];
+      var zw = cl * y + sl * z, c = -sl * y + cl * z;
+      var xw = c * co - x * so, yw = c * so + x * co;
+      var u = ((Math.atan2(yw, xw) / TWO_PI + 0.5) * texW) | 0;
+      var v = ((0.5 - Math.asin(zw > 1 ? 1 : zw < -1 ? -1 : zw) / Math.PI) * texH) | 0;
+      if (u >= texW) u = texW - 1; if (v >= texH) v = texH - 1; if (v < 0) v = 0;
+      var t = (v * texW + u) * 4;
+      var r = tex[t] * 1.08, g = tex[t + 1] * 1.08, b = tex[t + 2] * 1.08;
+      var diff = x * L0 + y * L1 + z * L2; if (diff < 0) diff = 0;
+      var lit = 0.16 + 1.02 * diff;
+      var oc = (b - (r > g ? r : g)) / 255 * 4; oc = oc < 0 ? 0 : oc > 1 ? 1 : oc;
+      var sp = x * hx + y * hy + z * hz; sp = sp > 0 ? Math.pow(sp, 38) * 0.5 * oc * 255 : 0;
+      r = r * lit + sp * 0.9; g = g * lit + sp * 0.95; b = b * lit + sp;
+      var fr = Math.pow(1 - z, 2.4) * 0.6;
+      r += (92 - r) * fr; g += (158 - g) * fr; b += (255 - b) * fr;
+      var o = cpuIdx[k];
+      d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255 * cpuEdge[k];
+    }
+    cpuX.putImageData(cpuData, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(cpuC, cx - R, cy - R, R * 2, R * 2);
   }
   function sizeGL() {
     if (!GL) return;
@@ -531,7 +601,7 @@
     var cy = topFree + (H - hudSpace - topFree) / 2;
     var cx = W / 2;
 
-    if (glReady && !glFailed) drawEarthGL(cx, cy, R); else drawGlobe(cx, cy, R);
+    if (glReady && !glFailed) drawEarthGL(cx, cy, R); else if (cpuReady) drawEarthCPU(cx, cy, R); else drawGlobe(cx, cy, R);
     drawRoute(cx, cy, R, t);
     var now = performance.now() / 1000;
     var pulseA = reduce ? 0 : (t < 0.02 ? (now % 1.6) / 1.6 : 0);
