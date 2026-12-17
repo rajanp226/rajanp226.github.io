@@ -2,15 +2,358 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hello world</title>
-  <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center;
-           font-family: system-ui, -apple-system, sans-serif; background: #0d1117; color: #e6edf3; }
-    h1 { font-size: 3rem; margin: 0; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rajan Paul Cheenappilly · Senior Software Engineer</title>
+  <meta name="description" content="Rajan Paul Cheenappilly, Senior Software Engineer and Technical Lead in Toronto. Backend architecture, generative AI and fintech systems.">
+  <meta name="theme-color" content="#0b0a12" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#faf8ff" media="(prefers-color-scheme: light)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Rajan Paul Cheenappilly · Senior Software Engineer">
+  <meta property="og:description" content="Backend architecture, generative AI and fintech systems. Toronto, Canada.">
+  <meta property="og:url" content="https://rajanp226.github.io/">
+  <link rel="canonical" href="https://rajanp226.github.io/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.add('js');
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      d.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>Hello world</h1>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="progress" aria-hidden="true"><span></span></div>
+  <div class="cursor-blob" aria-hidden="true"></div>
+
+  <header class="nav" id="top">
+    <a class="nav__logo" href="#top" aria-label="Rajan Paul Cheenappilly, back to top">
+      <span class="nav__mark">RC</span>
+    </a>
+    <nav aria-label="Sections">
+      <ul class="nav__links">
+        <li><a href="#impact">Impact</a></li>
+        <li><a href="#experience">Experience</a></li>
+        <li><a href="#work">Work</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Switch colour theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <!-- HERO: letters scatter and zoom as you scroll -->
+    <section class="hero" aria-labelledby="hero-title" data-pin>
+      <div class="hero__sticky">
+        <svg class="goo" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="goo" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="16" result="b"/>
+              <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10"/>
+            </filter>
+            <linearGradient id="blobGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" class="stop1"/>
+              <stop offset=".55" class="stop2"/>
+              <stop offset="1" class="stop3"/>
+            </linearGradient>
+          </defs>
+          <g class="goo__group" filter="url(#goo)" fill="url(#blobGrad)"></g>
+        </svg>
+
+        <div class="hero__content">
+          <p class="eyebrow hero__hi">Hi, I'm</p>
+          <h1 id="hero-title" class="hero__title" aria-label="Rajan">
+            <span class="jelly-word" data-split>Rajan</span>
+          </h1>
+          <div class="hero__meta">
+            <p class="hero__name">Rajan Paul Cheenappilly</p>
+            <p class="hero__role">Senior Software Engineer <span class="dim">(Technical Lead)</span></p>
+            <p class="hero__tags">
+              <span>Backend Architecture</span><span>Generative AI</span><span>Fintech Systems</span>
+            </p>
+            <p class="hero__loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Toronto, ON, Canada</p>
+          </div>
+        </div>
+
+        <a class="scroll-cue" href="#intro">
+          <span class="scroll-cue__pill" aria-hidden="true"><span></span></span>
+          <span class="scroll-cue__text">Scroll</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- INTRO: words light up as you scroll -->
+    <section class="intro" id="intro" aria-label="About">
+      <p class="intro__text" data-words>I'm a senior software engineer with 7+ years building platforms end to end. I own features from idea to production, with clean, practical, maintainable code. My focus is backend systems, cloud infrastructure and generative AI, and I hold a Master of Data Analytics with a specialisation in machine learning.</p>
+    </section>
+
+    <!-- IMPACT: pinned numbers that zoom in, hold, then zoom past -->
+    <section class="impact" id="impact" aria-labelledby="impact-title" data-pin>
+      <div class="impact__sticky">
+        <h2 id="impact-title" class="impact__label eyebrow">Impact, by the numbers</h2>
+        <ol class="impact__list">
+          <li class="stat"><span class="stat__num">10M+</span><span class="stat__txt">documents processed daily on the AI document platforms I led</span></li>
+          <li class="stat"><span class="stat__num">15</span><span class="stat__txt">engineers led and mentored, while staying hands-on</span></li>
+          <li class="stat"><span class="stat__num">99.99%</span><span class="stat__txt">availability after the microservices migration</span></li>
+          <li class="stat"><span class="stat__num">40%</span><span class="stat__txt">lower latency on the core DigiDocumentAI platform</span></li>
+          <li class="stat"><span class="stat__num">50%</span><span class="stat__txt">less infrastructure overhead from the same migration</span></li>
+          <li class="stat"><span class="stat__num">70%</span><span class="stat__txt">smaller GPU memory footprint for Video KYC auditing</span></li>
+        </ol>
+        <div class="impact__dots" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE: timeline draws, cards spring in -->
+    <section class="experience" id="experience" aria-labelledby="exp-title">
+      <div class="section-head">
+        <p class="eyebrow">Where I've worked</p>
+        <h2 id="exp-title" class="section-title">Experience</h2>
+      </div>
+      <div class="timeline">
+        <div class="timeline__line" aria-hidden="true"><span></span></div>
+
+        <article class="job reveal">
+          <div class="job__dot" aria-hidden="true"></div>
+          <header>
+            <p class="job__when">Aug 2026 – Present</p>
+            <h3 class="job__role">Software Developer</h3>
+            <p class="job__co">WGD Consulting</p>
+          </header>
+          <ul>
+            <li>Building an AI chatbot with the engineering team that scans hundreds of PDFs and engineering drawings, using a Retrieval-Augmented Generation (RAG) workflow to return only relevant answers.</li>
+            <li>Implemented guardrails around the RAG workflow to keep responses accurate, grounded in source documents and within scope.</li>
+            <li>Built a resource management application that forecasts future manpower needs, supporting workforce planning.</li>
+          </ul>
+        </article>
+
+        <article class="job reveal">
+          <div class="job__dot" aria-hidden="true"></div>
+          <header>
+            <p class="job__when">Dec 2020 – Aug 2026</p>
+            <h3 class="job__role">Senior Software Engineer <span class="dim">· Technical Lead</span></h3>
+            <p class="job__co">x-Biz Techventures Private Limited</p>
+          </header>
+          <ul>
+            <li>Technical lead for enterprise AI and intelligent document processing platforms (OCR, document intelligence, Video KYC auditing, workflow automation) processing over 10 million documents daily.</li>
+            <li>Led and mentored a team of 15 engineers while staying hands-on with architecture, code reviews and production troubleshooting; drove adoption of AI-assisted workflows using Claude and Cursor.</li>
+            <li>Architected the move of DigiDocumentAI from a monolith to event-driven microservices (Python, FastAPI, RabbitMQ, Docker, Kubernetes), cutting latency by 40% and infrastructure overhead by 50% while raising availability to 99.99%.</li>
+            <li>Built and deployed production generative AI features, including enterprise RAG pipelines for banking and insurance clients and LLM-powered chatbot assistants.</li>
+            <li>Applied prompt engineering and fine-tuning to adapt foundation models for financial document classification, entity extraction and compliance.</li>
+            <li>Managed Kubernetes clusters on GCP and AWS for 99.99% uptime, and set up CI/CD (GitHub Actions, Jenkins) for multiple zero-downtime releases a week.</li>
+            <li>Authored company-wide architecture standards (API design, service boundaries, data contracts) and led architecture reviews.</li>
+          </ul>
+        </article>
+
+        <article class="job reveal">
+          <div class="job__dot" aria-hidden="true"></div>
+          <header>
+            <p class="job__when">Jun 2019 – Nov 2020</p>
+            <h3 class="job__role">Software Engineer</h3>
+            <p class="job__co">x-Biz Techventures Private Limited</p>
+          </header>
+          <ul>
+            <li>Developed backend services and mobile applications across Android, iOS and web for enterprise clients.</li>
+            <li>Built reusable, modular components that improved maintainability and reduced technical debt.</li>
+            <li>Worked across the full SDLC, from requirements to automated testing and production support, and helped design and document RESTful APIs.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- WORK: vertical scroll drives a horizontal track -->
+    <section class="work" id="work" aria-labelledby="work-title" data-pin>
+      <div class="work__sticky">
+        <div class="section-head work__head">
+          <p class="eyebrow">Selected work</p>
+          <h2 id="work-title" class="section-title">Things I've built</h2>
+        </div>
+        <div class="work__viewport">
+          <ul class="work__track">
+            <li class="card card--feature">
+              <p class="card__kicker">Side project · Live</p>
+              <h3 class="card__title">PocketNimbus</h3>
+              <p class="card__body">A free collection of browser tools for images, PDFs, files, data and more. Everything runs on your own device and works offline.</p>
+              <p class="card__tags"><span>Web</span><span>Offline-first</span><span>Privacy</span></p>
+              <a class="card__link" href="https://rajanp226.github.io/PocketNimbus/">Open PocketNimbus<span aria-hidden="true"> →</span></a>
+            </li>
+            <li class="card">
+              <p class="card__kicker">x-Biz · Architecture</p>
+              <h3 class="card__title">DigiDocumentAI to microservices</h3>
+              <p class="card__body">Moved the core document AI platform from a monolith to event-driven microservices: 40% lower latency, 50% less infrastructure overhead, 99.99% availability.</p>
+              <p class="card__tags"><span>Python</span><span>FastAPI</span><span>RabbitMQ</span><span>Kubernetes</span></p>
+            </li>
+            <li class="card">
+              <p class="card__kicker">WGD Consulting · AI</p>
+              <h3 class="card__title">Engineering document chatbot</h3>
+              <p class="card__body">A RAG chatbot that searches hundreds of PDFs and engineering drawings, with guardrails that keep answers grounded in the source documents.</p>
+              <p class="card__tags"><span>RAG</span><span>LLMs</span><span>Guardrails</span></p>
+            </li>
+            <li class="card">
+              <p class="card__kicker">x-Biz · Generative AI</p>
+              <h3 class="card__title">Enterprise RAG for finance</h3>
+              <p class="card__body">Production RAG pipelines on vector databases and LLM chatbot assistants for banking and insurance clients, speeding up document query resolution.</p>
+              <p class="card__tags"><span>Vector DBs</span><span>LLMs</span><span>Fine-tuning</span></p>
+            </li>
+            <li class="card">
+              <p class="card__kicker">x-Biz · Performance</p>
+              <h3 class="card__title">Video KYC GPU inference</h3>
+              <p class="card__body">Optimised GPU inference for Video KYC auditing, cutting the GPU memory footprint by 70% while keeping accuracy on target.</p>
+              <p class="card__tags"><span>GPU</span><span>Inference</span><span>Optimisation</span></p>
+            </li>
+            <li class="card">
+              <p class="card__kicker">x-Biz · Reliability</p>
+              <h3 class="card__title">Document AI orchestration</h3>
+              <p class="card__body">Cleared a critical launch bottleneck for a primary banking client with RabbitMQ-based request orchestration for Google Document AI, working around upstream rate limits.</p>
+              <p class="card__tags"><span>RabbitMQ</span><span>Google Document AI</span></p>
+            </li>
+            <li class="card">
+              <p class="card__kicker">Master's capstone · ML</p>
+              <h3 class="card__title">Fair ride-hailing prices</h3>
+              <p class="card__body">Machine learning models to evaluate fairness, stability and price volatility in dynamic ride-hailing pricing, using spatio-temporal demand analytics on the NYC TLC dataset.</p>
+              <p class="card__tags"><span>ML</span><span>Analytics</span><span>MAE · RMSE · p90</span></p>
+            </li>
+            <li class="card">
+              <p class="card__kicker">WGD Consulting · Planning</p>
+              <h3 class="card__title">Manpower forecasting</h3>
+              <p class="card__body">A resource management application that forecasts future manpower needs to support workforce planning.</p>
+              <p class="card__tags"><span>Forecasting</span><span>Full-stack</span></p>
+            </li>
+          </ul>
+        </div>
+        <div class="work__bar" aria-hidden="true"><span></span></div>
+      </div>
+    </section>
+
+    <!-- EXPLODED VIEW: an engineered teardown of a document AI platform, drawn on canvas -->
+    <section class="explode" id="inside" aria-labelledby="explode-title" data-pin>
+      <div class="explode__sticky">
+        <div class="explode__head">
+          <p class="eyebrow">Exploded view</p>
+          <h2 id="explode-title" class="section-title">The platform, taken apart</h2>
+          <p class="explode__sub">A teardown of the kind of document AI platform I led: event-driven microservices processing 10M+ documents a day.</p>
+        </div>
+        <canvas class="explode__canvas" role="img" aria-label="Exploded view of a document AI platform in seven layers, from documents at the top down to the cloud."></canvas>
+        <ol class="explode__legend">
+          <li><b>Documents</b> 10M+ processed daily: OCR, document intelligence, Video KYC</li>
+          <li><b>Generative AI</b> RAG pipelines on vector databases, LLM assistants</li>
+          <li><b>Services</b> Python and FastAPI microservices</li>
+          <li><b>Event bus</b> RabbitMQ request orchestration</li>
+          <li><b>Containers</b> Docker</li>
+          <li><b>Orchestration</b> Kubernetes with autoscaling</li>
+          <li><b>Cloud</b> GCP and AWS, 99.99% uptime</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- SKILLS: velocity-driven jelly marquees + bouncy chips -->
+    <section class="skills" id="skills" aria-labelledby="skills-title">
+      <div class="marquee" aria-hidden="true" data-dir="1">
+        <div class="marquee__inner"><span>Python · FastAPI · RabbitMQ · Kubernetes · LLMs · RAG · React · Docker · PostgreSQL · GCP · AWS · Azure ·&nbsp;</span></div>
+      </div>
+      <div class="marquee marquee--alt" aria-hidden="true" data-dir="-1">
+        <div class="marquee__inner"><span>Generative AI · Multi-Agent Systems · Django · Flask · MongoDB · Celery · Scikit-learn · Pandas · Java · Kotlin · Swift ·&nbsp;</span></div>
+      </div>
+
+      <div class="section-head">
+        <p class="eyebrow">Toolbox</p>
+        <h2 id="skills-title" class="section-title">Skills</h2>
+        <p class="section-sub">Tap or hover a chip. They're a little bouncy.</p>
+      </div>
+
+      <div class="skill-groups">
+        <div class="skill-group reveal">
+          <h3>AI engineering</h3>
+          <ul class="chips"><li>Generative AI</li><li>LLMs</li><li>RAG pipelines</li><li>Multi-agent systems</li><li>Prompt engineering</li><li>Fine-tuning</li></ul>
+        </div>
+        <div class="skill-group reveal">
+          <h3>Backend &amp; full-stack</h3>
+          <ul class="chips"><li>Python</li><li>FastAPI</li><li>Flask</li><li>Django</li><li>React</li><li>Java</li><li>Kotlin</li><li>Swift</li><li>SQL</li></ul>
+        </div>
+        <div class="skill-group reveal">
+          <h3>Cloud &amp; infrastructure</h3>
+          <ul class="chips"><li>Azure</li><li>GCP</li><li>AWS</li><li>Docker</li><li>Kubernetes</li><li>Serverless</li><li>GitHub Actions</li><li>Jenkins</li></ul>
+        </div>
+        <div class="skill-group reveal">
+          <h3>Data &amp; messaging</h3>
+          <ul class="chips"><li>PostgreSQL</li><li>MongoDB</li><li>SQL Server</li><li>MySQL</li><li>Oracle</li><li>RabbitMQ</li><li>Celery</li></ul>
+        </div>
+        <div class="skill-group reveal">
+          <h3>Data science &amp; ML</h3>
+          <ul class="chips"><li>NumPy</li><li>Pandas</li><li>Scikit-learn</li><li>Predictive modelling</li><li>Machine learning</li><li>Data visualisation</li></ul>
+        </div>
+        <div class="skill-group reveal">
+          <h3>Leadership</h3>
+          <ul class="chips"><li>Technical leadership</li><li>Architecture reviews</li><li>Team mentorship</li><li>Architecture standards</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDUCATION -->
+    <section class="education" id="education" aria-labelledby="edu-title">
+      <div class="section-head">
+        <p class="eyebrow">Learning</p>
+        <h2 id="edu-title" class="section-title">Education</h2>
+      </div>
+      <div class="edu-grid">
+        <article class="edu reveal">
+          <p class="edu__when">Oct 2024 – Mar 2026</p>
+          <h3>Master of Data Analytics</h3>
+          <p class="edu__school">University of Niagara Falls Canada</p>
+          <p>Machine learning, data mining, statistical analysis and big data analytics. Capstone on fairness and volatility in dynamic ride-hailing pricing.</p>
+        </article>
+        <article class="edu reveal">
+          <p class="edu__when">Jun 2018 – Mar 2020</p>
+          <h3>Master of Science in Computer Science</h3>
+          <p class="edu__school">Patkar College</p>
+          <p>Software engineering methodologies, distributed systems and advanced computer science architectures.</p>
+        </article>
+        <article class="edu reveal">
+          <p class="edu__when">Jun 2014 – Mar 2017</p>
+          <h3>Bachelor of Science in Information Technology</h3>
+          <p class="edu__school">Prahladrai Dalmia Lions College of Commerce &amp; Economics</p>
+          <p>Foundations in software engineering, database management systems, algorithms and web technologies.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <p class="eyebrow">Say hello</p>
+      <h2 id="contact-title" class="contact__title" aria-label="Let's build something.">
+        <span class="jelly-word" data-split>Let's build</span>
+        <span class="jelly-word grad" data-split>something.</span>
+      </h2>
+      <p class="contact__sub">The best way to reach me is on LinkedIn. I'm based in Toronto, Canada.</p>
+      <div class="contact__actions">
+        <a class="btn btn--jelly" href="https://www.linkedin.com/in/rajanp226" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.2 1.5-2.2 2.9V21H9z"/></svg>
+          Connect on LinkedIn
+        </a>
+        <a class="btn btn--ghost" href="https://github.com/rajanp226" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>
+          GitHub
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>© <span data-year>2026</span> Rajan Paul Cheenappilly</p>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+
+  <script src="main.js" defer></script>
+  <script src="explode.js" defer></script>
 </body>
 </html>
